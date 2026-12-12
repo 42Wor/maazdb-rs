@@ -11,6 +11,10 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -28,6 +32,12 @@ jobs:
         run: |
           cargo check --all-targets --message-format=short
           cargo publish --dry-run
+      - name: Exchange OIDC Token with crates.io
+        if: ${{ inputs.dry_run != true }}
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
       - name: Publish to crates.io
         if: ${{ inputs.dry_run != true }}
-        run: cargo publish --token "${{ secrets.CARGO_REGISTRY_TOKEN }}"
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
